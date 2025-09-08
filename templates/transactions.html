@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+
+{% block title %}Transactions - Bank Data System{% endblock %}
+
+{% block header %}Transactions{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-0" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white;">
+            <div class="card-body p-5">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h1 class="display-5 fw-bold mb-3">
+                            <i class="fas fa-exchange-alt me-3"></i>Transaction Management
+                        </h1>
+                        <p class="lead mb-0">View and analyze all financial transactions across your accounts</p>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <div class="d-inline-block p-4 rounded-circle" style="background: rgba(255,255,255,0.2); backdrop-filter: blur(10px);">
+                            <i class="fas fa-list fa-3x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Transaction Filters -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header border-0">
+                <div class="d-flex align-items-center">
+                    <div class="p-2 rounded-circle me-3" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">
+                        <i class="fas fa-filter text-white"></i>
+                    </div>
+                    <h5 class="mb-0 text-gradient">Filter Transactions</h5>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <form id="transactionFilters" class="row g-4">
+                    <div class="col-lg-3 col-md-6">
+                        <label for="accountFilter" class="form-label fw-semibold">
+                            <i class="fas fa-user-circle me-2 text-primary"></i>Account
+                        </label>
+                        <select class="form-select" id="accountFilter">
+                            <option value="">All Accounts</option>
+                            {% for account in accounts %}
+                            <option value="{{ account.id }}">{{ account.name }} ({{ account.uid }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-lg-2 col-md-6">
+                        <label for="yearFilter" class="form-label fw-semibold">
+                            <i class="fas fa-calendar me-2 text-primary"></i>Year
+                        </label>
+                        <select class="form-select" id="yearFilter">
+                            <option value="2024">2024</option>
+                            <option value="2023">2023</option>
+                        </select>
+                    </div>
+                    <div class="col-lg-2 col-md-6">
+                        <label for="monthFilter" class="form-label fw-semibold">
+                            <i class="fas fa-calendar-alt me-2 text-primary"></i>Month
+                        </label>
+                        <select class="form-select" id="monthFilter">
+                            <option value="">All Months</option>
+                            <option value="1">January</option>
+                            <option value="2">February</option>
+                            <option value="3">March</option>
+                            <option value="4">April</option>
+                            <option value="5">May</option>
+                            <option value="6">June</option>
+                            <option value="7">July</option>
+                            <option value="8">August</option>
+                            <option value="9" selected>September</option>
+                            <option value="10">October</option>
+                            <option value="11">November</option>
+                            <option value="12">December</option>
+                        </select>
+                    </div>
+                    <div class="col-lg-2 col-md-6">
+                        <label for="typeFilter" class="form-label fw-semibold">
+                            <i class="fas fa-tags me-2 text-primary"></i>Type
+                        </label>
+                        <select class="form-select" id="typeFilter">
+                            <option value="">All Types</option>
+                            <option value="CRDT">Credit</option>
+                            <option value="DBIT">Debit</option>
+                        </select>
+                    </div>
+                    <div class="col-lg-3 col-md-6">
+                        <label class="form-label fw-semibold">&nbsp;</label>
+                        <button type="button" class="btn btn-primary d-block w-100" id="loadTransactions">
+                            <i class="fas fa-search me-2"></i>Load Transactions
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Transactions Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header border-0">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center">
+                        <div class="p-2 rounded-circle me-3" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                            <i class="fas fa-table text-white"></i>
+                        </div>
+                        <h5 class="mb-0 text-gradient">Transaction History</h5>
+                    </div>
+                    <div id="transactionCount" class="badge" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); font-size: 0.9rem;">
+                        Select filters to load transactions
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" id="transactionsTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="border-0 fw-semibold">Date</th>
+                                <th class="border-0 fw-semibold">Description</th>
+                                <th class="border-0 fw-semibold">Amount</th>
+                                <th class="border-0 fw-semibold">Type</th>
+                                <th class="border-0 fw-semibold">Category</th>
+                                <th class="border-0 fw-semibold">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactionsBody">
+                            <tr>
+                                <td colspan="6" class="text-center py-5 text-muted">
+                                    <i class="fas fa-info-circle fa-2x mb-3 d-block"></i>
+                                    Select an account and filters above to view transactions
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const loadButton = document.getElementById('loadTransactions');
+    const transactionsBody = document.getElementById('transactionsBody');
+    const transactionCount = document.getElementById('transactionCount');
+    
+    loadButton.addEventListener('click', function() {
+        const accountId = document.getElementById('accountFilter').value;
+        const year = document.getElementById('yearFilter').value;
+        const month = document.getElementById('monthFilter').value;
+        
+        if (!accountId) {
+            alert('Please select an account');
+            return;
+        }
+        
+        // Show loading
+        transactionsBody.innerHTML = `
+            <tr>
+                <td colspan="6" class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <div class="mt-2">Loading transactions...</div>
+                </td>
+            </tr>
+        `;
+        
+        // Build API URL
+        let apiUrl = `/api/transactions/${accountId}/${year}/${month || 9}`;
+        
+        // Fetch transactions
+        fetch(apiUrl)
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+                transactionCount.textContent = `${data.length} transactions found`;
+                
+                if (data.length === 0) {
+                    transactionsBody.innerHTML = `
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-muted">
+                                <i class="fas fa-inbox fa-2x mb-3 d-block"></i>
+                                No transactions found for the selected criteria
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+                
+                // Populate table
+                transactionsBody.innerHTML = data.map(transaction => `
+                    <tr class="${transaction.is_anomalous ? 'table-warning' : ''}">
+                        <td>
+                            <div class="fw-semibold">${new Date(transaction.transaction_date).toLocaleDateString()}</div>
+                            <small class="text-muted">${transaction.reference_number || ''}</small>
+                        </td>
+                        <td>
+                            <div>${transaction.remittance_information || 'N/A'}</div>
+                            ${transaction.is_anomalous ? '<small class="text-warning"><i class="fas fa-exclamation-triangle me-1"></i>Flagged</small>' : ''}
+                        </td>
+                        <td>
+                            <span class="fw-bold ${transaction.credit_debit_indicator === 'CRDT' ? 'text-success' : 'text-danger'}">
+                                ${transaction.credit_debit_indicator === 'CRDT' ? '+' : '-'}${Math.abs(transaction.amount).toLocaleString()} ${transaction.currency}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge ${transaction.credit_debit_indicator === 'CRDT' ? 'bg-success' : 'bg-danger'}">
+                                ${transaction.credit_debit_indicator === 'CRDT' ? 'Credit' : 'Debit'}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge bg-secondary">${transaction.category || 'Uncategorized'}</span>
+                        </td>
+                        <td>
+                            <span class="badge bg-info">${transaction.status}</span>
+                        </td>
+                    </tr>
+                `).join('');
+            })
+            .catch(error => {
+                console.error('Error loading transactions:', error);
+                transactionsBody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-danger">
+                            <i class="fas fa-exclamation-triangle fa-2x mb-3 d-block"></i>
+                            Error loading transactions: ${error.message}
+                        </td>
+                    </tr>
+                `;
+                transactionCount.textContent = 'Error loading data';
+            });
+    });
+});
+</script>
+{% endblock %}

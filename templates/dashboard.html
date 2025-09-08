@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Bank Data System{% endblock %}
+
+{% block header %}Account Dashboard{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-0" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+            <div class="card-body p-5">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h1 class="display-5 fw-bold mb-3">
+                            <i class="fas fa-chart-line me-3"></i>Financial Dashboard
+                        </h1>
+                        <p class="lead mb-0">Monitor your accounts, analyze transactions, and generate comprehensive financial reports</p>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <div class="d-inline-block p-4 rounded-circle" style="background: rgba(255,255,255,0.2); backdrop-filter: blur(10px);">
+                            <i class="fas fa-university fa-3x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Stats Section -->
+<div class="row mt-4">
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card text-center border-0" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+            <div class="card-body py-4">
+                <i class="fas fa-users fa-2x mb-3"></i>
+                <h4 class="fw-bold">{{ accounts|length }}</h4>
+                <p class="mb-0">Active Accounts</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card text-center border-0" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white;">
+            <div class="card-body py-4">
+                <i class="fas fa-chart-line fa-2x mb-3"></i>
+                <h4 class="fw-bold">Real-time</h4>
+                <p class="mb-0">Data Analysis</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card text-center border-0" style="background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%); color: white;">
+            <div class="card-body py-4">
+                <i class="fas fa-shield-alt fa-2x mb-3"></i>
+                <h4 class="fw-bold">Secure</h4>
+                <p class="mb-0">Anomaly Detection</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card text-center border-0" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white;">
+            <div class="card-body py-4">
+                <i class="fas fa-file-alt fa-2x mb-3"></i>
+                <h4 class="fw-bold">Automated</h4>
+                <p class="mb-0">Report Generation</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Report Generation Section -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header border-0">
+                <div class="d-flex align-items-center">
+                    <div class="p-2 rounded-circle me-3" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                        <i class="fas fa-filter text-white"></i>
+                    </div>
+                    <h5 class="mb-0 text-gradient">Generate Financial Report</h5>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <form id="reportForm" class="row g-4">
+                    <div class="col-lg-3 col-md-6">
+                        <label for="accountSelect" class="form-label fw-semibold">
+                            <i class="fas fa-user-circle me-2 text-primary"></i>Account
+                        </label>
+                        <select class="form-select" id="accountSelect" required>
+                            <option value="">Choose an account...</option>
+                            {% for account in accounts %}
+                            <option value="{{ account.id }}" data-name="{{ account.name }}" data-uid="{{ account.uid }}">
+                                {{ account.name }} ({{ account.uid }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-lg-2 col-md-6">
+                        <label for="yearSelect" class="form-label fw-semibold">
+                            <i class="fas fa-calendar-alt me-2 text-primary"></i>Year
+                        </label>
+                        <select class="form-select" id="yearSelect" required>
+                            {% for year in available_years %}
+                            <option value="{{ year }}" {% if year == default_year %}selected{% endif %}>{{ year }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-lg-3 col-md-6">
+                        <label for="monthSelect" class="form-label fw-semibold">
+                            <i class="fas fa-calendar me-2 text-primary"></i>Month
+                        </label>
+                        <select class="form-select" id="monthSelect" required>
+                            <option value="1" {% if default_month == 1 %}selected{% endif %}>January</option>
+                            <option value="2" {% if default_month == 2 %}selected{% endif %}>February</option>
+                            <option value="3" {% if default_month == 3 %}selected{% endif %}>March</option>
+                            <option value="4" {% if default_month == 4 %}selected{% endif %}>April</option>
+                            <option value="5" {% if default_month == 5 %}selected{% endif %}>May</option>
+                            <option value="6" {% if default_month == 6 %}selected{% endif %}>June</option>
+                            <option value="7" {% if default_month == 7 %}selected{% endif %}>July</option>
+                            <option value="8" {% if default_month == 8 %}selected{% endif %}>August</option>
+                            <option value="9" {% if default_month == 9 %}selected{% endif %}>September</option>
+                            <option value="10" {% if default_month == 10 %}selected{% endif %}>October</option>
+                            <option value="11" {% if default_month == 11 %}selected{% endif %}>November</option>
+                            <option value="12" {% if default_month == 12 %}selected{% endif %}>December</option>
+                        </select>
+                    </div>
+                    <div class="col-lg-4 col-md-6">
+                        <label class="form-label fw-semibold">&nbsp;</label>
+                        <button type="submit" class="btn btn-primary d-block w-100 py-3">
+                            <i class="fas fa-chart-line me-2"></i>Generate Report
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Account Overview Section -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header border-0">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center">
+                        <div class="p-2 rounded-circle me-3" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">
+                            <i class="fas fa-wallet text-white"></i>
+                        </div>
+                        <h5 class="mb-0 text-gradient">Account Portfolio</h5>
+                    </div>
+                    <span class="badge" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); font-size: 0.9rem;">{{ accounts|length }} Active Accounts</span>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <div class="row g-4">
+                    {% for account in accounts %}
+                    <div class="col-lg-6 col-xl-4">
+                        <div class="card h-100 border-0" style="background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%); border-left: 4px solid transparent !important; border-image: linear-gradient(135deg, #667eea 0%, #764ba2 100%) 1 !important;">
+                            <div class="card-body p-4">
+                                <div class="d-flex align-items-start justify-content-between mb-3">
+                                    <div class="p-3 rounded-circle" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                                        <i class="fas fa-credit-card text-white fa-lg"></i>
+                                    </div>
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                            <i class="fas fa-ellipsis-v"></i>
+                                        </button>
+                                        <ul class="dropdown-menu">
+                                            <li><a class="dropdown-item" href="/analytics"><i class="fas fa-chart-bar me-2"></i>View Analytics</a></li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li><h6 class="dropdown-header">Export Options</h6></li>
+                                            <li><a class="dropdown-item export-link" href="#" data-account-id="{{ account.id }}"><i class="fas fa-file-csv me-2"></i>Export as CSV</a></li>
+                                            <li><a class="dropdown-item export-link" href="#" data-account-id="{{ account.id }}" data-format="json"><i class="fas fa-file-code me-2"></i>Export as JSON</a></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                
+                                <h6 class="card-title fw-bold mb-2">{{ account.name }}</h6>
+                                <p class="text-muted small mb-3">{{ account.uid }}</p>
+                                
+                                <div class="mb-3">
+                                    {% if account.details %}
+                                        <span class="badge me-2" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">{{ account.details }}</span>
+                                    {% endif %}
+                                    {% if account.product %}
+                                        <span class="badge" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">{{ account.product }}</span>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="d-grid gap-2">
+                                    <button class="btn btn-outline-primary account-quick-view" 
+                                            data-account-id="{{ account.id }}"
+                                            data-account-name="{{ account.name }}">
+                                        <i class="fas fa-eye me-2"></i>Quick Analysis
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Loading Modal -->
+<div class="modal fade" id="loadingModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-body text-center">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-2 mb-0">Generating report...</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const reportForm = document.getElementById('reportForm');
+    const loadingModal = new bootstrap.Modal(document.getElementById('loadingModal'));
+    
+    // Set default values
+    document.getElementById('yearSelect').value = '{{ default_year }}';
+    document.getElementById('monthSelect').value = '{{ default_month }}';
+    
+    // Handle form submission
+    reportForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const accountId = document.getElementById('accountSelect').value;
+        const year = document.getElementById('yearSelect').value;
+        const month = document.getElementById('monthSelect').value;
+        
+        if (!accountId) {
+            alert('Please select an account');
+            return;
+        }
+        
+        // Show loading modal
+        loadingModal.show();
+        
+        // Navigate to report page
+        window.location.href = `/report/${accountId}/${year}/${month}`;
+    });
+    
+    // Handle quick view buttons
+    document.querySelectorAll('.account-quick-view').forEach(button => {
+        button.addEventListener('click', function() {
+            const accountId = this.dataset.accountId;
+            const accountName = this.dataset.accountName;
+            
+            // Set the account in the form
+            document.getElementById('accountSelect').value = accountId;
+            
+            // Show loading modal
+            loadingModal.show();
+            
+            // Navigate to report page with current month
+            const year = document.getElementById('yearSelect').value;
+            const month = document.getElementById('monthSelect').value;
+            window.location.href = `/report/${accountId}/${year}/${month}`;
+        });
+    });
+    
+    // Handle export buttons
+    document.querySelectorAll('.export-link').forEach(button => {
+        button.addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            const accountId = this.dataset.accountId;
+            const format = this.dataset.format || 'csv';
+            const year = document.getElementById('yearSelect').value;
+            const month = document.getElementById('monthSelect').value;
+            
+            if (!year || !month) {
+                alert('Please select a year and month first');
+                return;
+            }
+            
+            // Create export URL
+            const exportUrl = `/export/transactions/${accountId}/${year}/${month}?format=${format}`;
+            
+            // Trigger download
+            window.location.href = exportUrl;
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,364 @@
+{% extends "base.html" %}
+
+{% block title %}Monthly Report - {{ report.account_name }}{% endblock %}
+
+{% block header %}Monthly Report - {{ report.account_name }}{% endblock %}
+
+{% block toolbar %}
+<div class="btn-group" role="group">
+    <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left"></i> Back to Dashboard
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Report Header -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-0" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+            <div class="card-body p-4">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="p-3 rounded-circle me-3" style="background: rgba(255,255,255,0.2); backdrop-filter: blur(10px);">
+                                <i class="fas fa-chart-bar fa-lg text-white"></i>
+                            </div>
+                            <div>
+                                <h2 class="fw-bold mb-1">{{ report.account_name }}</h2>
+                                <p class="mb-0 opacity-75">Monthly Financial Report</p>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-3">
+                            <span class="badge px-3 py-2" style="background: rgba(255,255,255,0.2); backdrop-filter: blur(10px); font-size: 0.9rem;">
+                                <i class="fas fa-id-card me-2"></i>{{ report.account_uid }}
+                            </span>
+                            <span class="badge px-3 py-2" style="background: rgba(255,255,255,0.2); backdrop-filter: blur(10px); font-size: 0.9rem;">
+                                <i class="fas fa-calendar me-2"></i>{{ report.month | month_name }} {{ report.year }}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <div class="text-center">
+                            <div class="h4 mb-1">Report Generated</div>
+                            <div class="opacity-75" id="report-date">Loading...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Summary Metrics -->
+<div class="row mb-4">
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card border-0 h-100" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white;">
+            <div class="card-body text-center p-4">
+                <div class="p-3 rounded-circle d-inline-block mb-3" style="background: rgba(255,255,255,0.2);">
+                    <i class="fas fa-arrow-up fa-2x"></i>
+                </div>
+                <h3 class="fw-bold mb-2">
+                    {{ report.total_income | currency }} SEK
+                </h3>
+                <p class="mb-0 opacity-75">Total Income</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card border-0 h-100" style="background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%); color: white;">
+            <div class="card-body text-center p-4">
+                <div class="p-3 rounded-circle d-inline-block mb-3" style="background: rgba(255,255,255,0.2);">
+                    <i class="fas fa-arrow-down fa-2x"></i>
+                </div>
+                <h3 class="fw-bold mb-2">
+                    {{ report.total_expenses | currency }} SEK
+                </h3>
+                <p class="mb-0 opacity-75">Total Expenses</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card border-0 h-100 {% if report.net_amount >= 0 %}bg-gradient-success{% else %}bg-gradient-danger{% endif %}" style="color: white;">
+            <div class="card-body text-center p-4">
+                <div class="p-3 rounded-circle d-inline-block mb-3" style="background: rgba(255,255,255,0.2);">
+                    <i class="fas fa-{{ 'plus' if report.net_amount >= 0 else 'minus' }} fa-2x"></i>
+                </div>
+                <h3 class="fw-bold mb-2">
+                    {{ report.net_amount | currency }} SEK
+                </h3>
+                <p class="mb-0 opacity-75">Net Amount</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card border-0 h-100" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white;">
+            <div class="card-body text-center p-4">
+                <div class="p-3 rounded-circle d-inline-block mb-3" style="background: rgba(255,255,255,0.2);">
+                    <i class="fas fa-exchange-alt fa-2x"></i>
+                </div>
+                <h3 class="fw-bold mb-2">
+                    {{ report.transaction_count }}
+                </h3>
+                <p class="mb-0 opacity-75">Transactions</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Category Breakdown and Chart -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white border-0 pb-0">
+                <h5 class="mb-0 fw-bold text-dark">
+                    <i class="fas fa-chart-pie text-primary me-2"></i> Category Breakdown
+                </h5>
+            </div>
+            <div class="card-body pt-3">
+                {% if report.category_breakdown %}
+                    {% for category, data in report.category_breakdown.items() %}
+                    <div class="category-item p-3 mb-3 rounded" style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); border-left: 4px solid var(--primary-color);">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="fw-bold mb-1 text-dark">{{ category }}</h6>
+                                <small class="text-muted">
+                                    <i class="fas fa-exchange-alt me-1"></i>
+                                    {{ data.transaction_count }} transactions
+                                </small>
+                            </div>
+                            <div class="text-end">
+                                {% if data.income > 0 %}
+                                    <div class="income mb-1">
+                                        <i class="fas fa-arrow-up me-1"></i>
+                                        +{{ data.income | currency }} SEK
+                                    </div>
+                                {% endif %}
+                                {% if data.expenses > 0 %}
+                                    <div class="expense mb-1">
+                                        <i class="fas fa-arrow-down me-1"></i>
+                                        -{{ data.expenses | currency }} SEK
+                                    </div>
+                                {% endif %}
+                                <div class="fw-bold {{ 'income' if data.net_amount >= 0 else 'expense' }}">
+                                    <i class="fas fa-{{ 'plus' if data.net_amount >= 0 else 'minus' }} me-1"></i>
+                                    Net: {{ data.net_amount | currency }} SEK
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted">No transactions found for this month.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white border-0 pb-0">
+                <h5 class="mb-0 fw-bold text-dark">
+                    <i class="fas fa-chart-doughnut text-primary me-2"></i> Category Distribution
+                </h5>
+            </div>
+            <div class="card-body pt-3" style="height: 400px; position: relative;">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Anomalous Transactions -->
+{% if report.anomalous_transactions %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-gradient-warning text-white border-0">
+                <h5 class="mb-0 fw-bold">
+                    <i class="fas fa-exclamation-triangle me-2"></i> Anomalous Transactions
+                    <span class="badge bg-white text-warning ms-2">{{ report.anomalous_transactions|length }}</span>
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="fw-bold text-dark border-0">Date</th>
+                                <th class="fw-bold text-dark border-0">Amount</th>
+                                <th class="fw-bold text-dark border-0">Type</th>
+                                <th class="fw-bold text-dark border-0">Description</th>
+                                <th class="fw-bold text-dark border-0">Category</th>
+                                <th class="fw-bold text-dark border-0">Reason</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for tx in report.anomalous_transactions %}
+                            <tr class="anomalous">
+                                <td>{{ tx.transaction_date }}</td>
+                                <td class="{{ 'income' if tx.credit_debit_indicator == 'CRDT' else 'expense' }}">
+                                    {{ 'Credit' if tx.credit_debit_indicator == 'CRDT' else 'Debit' }}
+                                    {{ tx.amount | currency }} {{ tx.currency }}
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if tx.credit_debit_indicator == 'CRDT' else 'danger' }}">
+                                        {{ 'Credit' if tx.credit_debit_indicator == 'CRDT' else 'Debit' }}
+                                    </span>
+                                </td>
+                                <td>{{ tx.remittance_information }}</td>
+                                <td>
+                                    <span class="badge bg-secondary">{{ tx.category_name }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-warning text-dark">{{ tx.anomaly_reason }}</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Recent Transactions -->
+<div class="row">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0 pb-0">
+                <h5 class="mb-0 fw-bold text-dark">
+                    <i class="fas fa-list text-primary me-2"></i> Recent Transactions
+                    {% if recent_transactions %}
+                        <span class="badge bg-primary ms-2">{{ recent_transactions|length }}</span>
+                    {% endif %}
+                </h5>
+            </div>
+            <div class="card-body pt-3">
+                {% if recent_transactions %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="fw-bold text-dark border-0">Date</th>
+                                <th class="fw-bold text-dark border-0">Amount</th>
+                                <th class="fw-bold text-dark border-0">Type</th>
+                                <th class="fw-bold text-dark border-0">Description</th>
+                                <th class="fw-bold text-dark border-0">Category</th>
+                                <th class="fw-bold text-dark border-0">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for tx in recent_transactions %}
+                            <tr class="{{ 'table-warning' if tx.is_anomalous else '' }}">
+                                <td class="fw-medium">{{ tx.transaction_date }}</td>
+                                <td class="{{ 'income' if tx.credit_debit_indicator == 'CRDT' else 'expense' }} fw-bold">
+                                    <i class="fas fa-{{ 'arrow-up' if tx.credit_debit_indicator == 'CRDT' else 'arrow-down' }} me-1"></i>
+                                    {{ tx.amount | currency }} {{ tx.currency }}
+                                </td>
+                                <td>
+                                    <span class="badge rounded-pill bg-{{ 'success' if tx.credit_debit_indicator == 'CRDT' else 'danger' }}">
+                                        <i class="fas fa-{{ 'plus' if tx.credit_debit_indicator == 'CRDT' else 'minus' }} me-1"></i>
+                                        {{ 'Credit' if tx.credit_debit_indicator == 'CRDT' else 'Debit' }}
+                                    </span>
+                                </td>
+                                <td class="text-truncate" style="max-width: 200px;" title="{{ tx.remittance_information }}">{{ tx.remittance_information }}</td>
+                                <td>
+                                    <span class="badge rounded-pill bg-light text-dark border">{{ tx.category_name }}</span>
+                                </td>
+                                <td>
+                                    {% if tx.is_anomalous %}
+                                        <span class="badge rounded-pill bg-warning text-dark">
+                                            <i class="fas fa-exclamation-triangle me-1"></i> Anomalous
+                                        </span>
+                                    {% else %}
+                                        <span class="badge rounded-pill bg-success">
+                                            <i class="fas fa-check me-1"></i> Normal
+                                        </span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted">No transactions found for this month.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Set the report generation date
+    const reportDateElement = document.getElementById('report-date');
+    if (reportDateElement) {
+        reportDateElement.textContent = moment().format('MMM DD, YYYY');
+    }
+    
+    // Initialize category distribution chart with sample data
+    const ctx = document.getElementById('categoryChart');
+    if (ctx) {
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Food & Dining', 'Shopping', 'Transportation', 'Bills & Utilities', 'Entertainment'],
+                datasets: [{
+                    data: [8500, 6200, 3400, 4800, 2100],
+                    backgroundColor: [
+                        '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF'
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                layout: {
+                    padding: {
+                        top: 10,
+                        bottom: 10,
+                        left: 10,
+                        right: 10
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            usePointStyle: true,
+                            font: { size: 11 },
+                            boxWidth: 12
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.label + ': ' + context.parsed.toLocaleString() + ' SEK';
+                            }
+                        }
+                    }
+                },
+                cutout: '60%',
+                elements: {
+                    arc: {
+                        borderWidth: 2
+                    }
+                }
+            }
+        });
+    }
+    
+    console.log('Monthly report loaded successfully');
+});
+</script>
+{% endblock %}

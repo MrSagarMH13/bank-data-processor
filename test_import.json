@@ -1,0 +1,36 @@
+{
+  "bank": {
+    "name": "Test Bank",
+    "country": "SE"
+  },
+  "accounts": [
+    {
+      "uid": "test-account-456",
+      "name": "Test Import Account",
+      "currency": "SEK",
+      "usage": "PRIV",
+      "details": "Test account for import verification",
+      "product": "Current Account",
+      "cash_account_type": "CACC",
+      "account_id": {
+        "iban": "SE9876543210987654321098"
+      }
+    }
+  ],
+  "transactions": [
+    {
+      "bank_account_id": "test-account-456",
+      "entry_reference": 12345,
+      "status": "BOOK",
+      "transaction_date": "2024-12-15",
+      "booking_date": "2024-12-15",
+      "value_date": "2024-12-15",
+      "transaction_amount": {
+        "amount": 2000.00,
+        "currency": "SEK"
+      },
+      "credit_debit_indicator": "CRDT",
+      "remittance_information": ["Test import transaction"]
+    }
+  ]
+}

@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block title %}Security - Bank Data System{% endblock %}
+
+{% block header %}Security{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-0" style="background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%); color: white;">
+            <div class="card-body p-5">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h1 class="display-5 fw-bold mb-3">
+                            <i class="fas fa-shield-alt me-3"></i>Security Center
+                        </h1>
+                        <p class="lead mb-0">Monitor and analyze anomalous transactions for enhanced security</p>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <div class="d-inline-block p-4 rounded-circle" style="background: rgba(255,255,255,0.2); backdrop-filter: blur(10px);">
+                            <i class="fas fa-lock fa-3x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Security Overview -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-center border-0" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+            <div class="card-body py-4">
+                <i class="fas fa-exclamation-triangle fa-2x mb-3"></i>
+                <h4 class="fw-bold">{{ anomalous_transactions|length }}</h4>
+                <p class="mb-0">Anomalous Transactions</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center border-0" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white;">
+            <div class="card-body py-4">
+                <i class="fas fa-check-circle fa-2x mb-3"></i>
+                <h4 class="fw-bold">{{ accounts|length }}</h4>
+                <p class="mb-0">Monitored Accounts</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center border-0" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white;">
+            <div class="card-body py-4">
+                <i class="fas fa-calendar fa-2x mb-3"></i>
+                <h4 class="fw-bold">{{ available_years|length }}</h4>
+                <p class="mb-0">Years of Data</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Anomaly Detection Rules -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header border-0">
+                <div class="d-flex align-items-center">
+                    <div class="p-2 rounded-circle me-3" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                        <i class="fas fa-cogs text-white"></i>
+                    </div>
+                    <h5 class="mb-0 text-gradient">Anomaly Detection Rules</h5>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="alert alert-info" role="alert">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-dollar-sign me-2"></i>
+                                <strong>High Value Transactions</strong>
+                            </div>
+                            <p class="mb-0">Transactions exceeding 10,000 SEK are flagged for review</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="alert alert-warning" role="alert">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-copy me-2"></i>
+                                <strong>Duplicate Transactions</strong>
+                            </div>
+                            <p class="mb-0">Identical transactions on the same day are flagged as potential duplicates</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Anomalous Transactions -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header border-0">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center">
+                        <div class="p-2 rounded-circle me-3" style="background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);">
+                            <i class="fas fa-exclamation-triangle text-white"></i>
+                        </div>
+                        <h5 class="mb-0 text-gradient">Flagged Transactions</h5>
+                    </div>
+                    <div>
+                        <span class="badge" style="background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);">
+                            {{ anomalous_transactions|length }} transactions
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if anomalous_transactions %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th><i class="fas fa-calendar me-2"></i>Date</th>
+                                <th><i class="fas fa-user me-2"></i>Account</th>
+                                <th><i class="fas fa-exchange-alt me-2"></i>Description</th>
+                                <th><i class="fas fa-dollar-sign me-2"></i>Amount</th>
+                                <th><i class="fas fa-tag me-2"></i>Category</th>
+                                <th><i class="fas fa-flag me-2"></i>Reason</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for transaction in anomalous_transactions %}
+                            <tr class="{% if transaction.amount|abs > 10000 %}table-danger{% else %}table-warning{% endif %}">
+                                <td>
+                                    <span class="fw-semibold">{{ transaction.transaction_date.strftime('%Y-%m-%d') if transaction.transaction_date else 'N/A' }}</span>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="p-2 rounded-circle me-2" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;">
+                                            <i class="fas fa-user text-white" style="font-size: 12px;"></i>
+                                        </div>
+                                        <div>
+                                            <div class="fw-semibold">Account {{ transaction.id }}</div>
+                                            <small class="text-muted">ID: {{ transaction.id }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold">{{ transaction.remittance_information or 'No description' }}</div>
+                                </td>
+                                <td>
+                                    <span class="fw-bold {% if transaction.credit_debit_indicator == 'CRDT' %}text-success{% else %}text-danger{% endif %}">
+                                        {{ "{:,.2f}".format(transaction.amount) }} {{ transaction.currency or 'SEK' }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge rounded-pill" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                                        {{ transaction.category_name or 'Uncategorized' }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if transaction.anomaly_reason %}
+                                    <span class="badge {% if 'high_value' in transaction.anomaly_reason.lower() %}bg-danger{% else %}bg-warning{% endif %}">
+                                        {% if 'high_value' in transaction.anomaly_reason.lower() %}
+                                        <i class="fas fa-dollar-sign me-1"></i>High Value
+                                        {% else %}
+                                        <i class="fas fa-copy me-1"></i>{{ transaction.anomaly_reason }}
+                                        {% endif %}
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-info">
+                                        <i class="fas fa-question me-1"></i>Unknown
+                                    </span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <div class="p-4 rounded-circle d-inline-block mb-3" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">
+                        <i class="fas fa-check-circle fa-3x text-white"></i>
+                    </div>
+                    <h4 class="text-success">No Anomalies Detected</h4>
+                    <p class="text-muted mb-4">All transactions appear normal based on our security analysis.</p>
+                    <div class="row justify-content-center">
+                        <div class="col-md-6">
+                            <div class="alert alert-success" role="alert">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-shield-alt me-2"></i>
+                                    <strong>System Status: Secure</strong>
+                                </div>
+                                <p class="mb-0 mt-2">Your financial data shows no suspicious activity patterns.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Security Recommendations -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header border-0">
+                <div class="d-flex align-items-center">
+                    <div class="p-2 rounded-circle me-3" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">
+                        <i class="fas fa-lightbulb text-white"></i>
+                    </div>
+                    <h5 class="mb-0 text-gradient">Security Recommendations</h5>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="recommendation-card p-4 rounded" style="background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%); border-left: 4px solid #11998e;">
+                            <div class="d-flex align-items-center mb-3">
+                                <i class="fas fa-eye fa-2x text-primary me-3"></i>
+                                <h6 class="mb-0 fw-semibold">Regular Monitoring</h6>
+                            </div>
+                            <p class="text-muted mb-0">Review your transactions regularly to identify any unauthorized activity quickly.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="recommendation-card p-4 rounded" style="background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%); border-left: 4px solid #667eea;">
+                            <div class="d-flex align-items-center mb-3">
+                                <i class="fas fa-bell fa-2x text-primary me-3"></i>
+                                <h6 class="mb-0 fw-semibold">Set Up Alerts</h6>
+                            </div>
+                            <p class="text-muted mb-0">Configure notifications for high-value transactions and unusual patterns.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="recommendation-card p-4 rounded" style="background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%); border-left: 4px solid #ff416c;">
+                            <div class="d-flex align-items-center mb-3">
+                                <i class="fas fa-lock fa-2x text-primary me-3"></i>
+                                <h6 class="mb-0 fw-semibold">Secure Access</h6>
+                            </div>
+                            <p class="text-muted mb-0">Use strong authentication methods and keep your login credentials secure.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
