@@ -322,6 +322,497 @@ def health_check():
    - Performance regression testing
    - Capacity planning
 
+## AWS Cloud-Native Scaling Architecture
+
+### Amazon EKS (Elastic Kubernetes Service) Deployment
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bank-data-processor
+  namespace: banking-system
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: bank-data-processor
+  template:
+    metadata:
+      labels:
+        app: bank-data-processor
+    spec:
+      containers:
+      - name: data-processor
+        image: bank-system:latest
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "250m"
+          limits:
+            memory: "1Gi"
+            cpu: "500m"
+        env:
+        - name: DB_HOST
+          valueFrom:
+            secretKeyRef:
+              name: db-credentials
+              key: host
+        - name: REDIS_URL
+          valueFrom:
+            configMapKeyRef:
+              name: redis-config
+              key: url
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bank-data-service
+spec:
+  selector:
+    app: bank-data-processor
+  ports:
+  - port: 80
+    targetPort: 8080
+  type: LoadBalancer
+```
+
+### Horizontal Pod Autoscaler (HPA)
+```yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: bank-data-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: bank-data-processor
+  minReplicas: 3
+  maxReplicas: 50
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 80
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 60
+      policies:
+      - type: Percent
+        value: 100
+        periodSeconds: 15
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+      - type: Percent
+        value: 10
+        periodSeconds: 60
+```
+
+### AWS RDS Aurora Serverless v2 Configuration
+```python
+import boto3
+from botocore.exceptions import ClientError
+
+class AuroraServerlessManager:
+    def __init__(self):
+        self.rds_client = boto3.client('rds')
+    
+    def create_aurora_cluster(self, cluster_name, database_name):
+        """Create Aurora Serverless v2 cluster for banking data"""
+        try:
+            response = self.rds_client.create_db_cluster(
+                DBClusterIdentifier=cluster_name,
+                Engine='aurora-postgresql',
+                EngineVersion='13.7',
+                MasterUsername='bankadmin',
+                ManageMasterUserPassword=True,
+                DatabaseName=database_name,
+                ServerlessV2ScalingConfiguration={
+                    'MinCapacity': 0.5,
+                    'MaxCapacity': 16.0
+                },
+                StorageEncrypted=True,
+                VpcSecurityGroupIds=[
+                    'sg-banking-database'
+                ],
+                DBSubnetGroupName='banking-subnet-group',
+                BackupRetentionPeriod=30,
+                PreferredBackupWindow='03:00-04:00',
+                PreferredMaintenanceWindow='sun:04:00-sun:05:00',
+                EnableCloudwatchLogsExports=[
+                    'postgresql'
+                ],
+                DeletionProtection=True
+            )
+            return response
+        except ClientError as e:
+            raise Exception(f"Aurora cluster creation failed: {e}")
+```
+
+### AWS ElastiCache for Redis Cluster
+```python
+class ElastiCacheManager:
+    def __init__(self):
+        self.elasticache_client = boto3.client('elasticache')
+    
+    def create_redis_cluster(self, cluster_name):
+        """Create ElastiCache Redis cluster for banking system caching"""
+        try:
+            response = self.elasticache_client.create_replication_group(
+                ReplicationGroupId=cluster_name,
+                Description='Banking system cache cluster',
+                NumCacheClusters=3,
+                CacheNodeType='cache.r6g.large',
+                Engine='redis',
+                EngineVersion='7.0',
+                Port=6379,
+                SecurityGroupIds=[
+                    'sg-banking-cache'
+                ],
+                SubnetGroupName='banking-cache-subnet-group',
+                AtRestEncryptionEnabled=True,
+                TransitEncryptionEnabled=True,
+                AutomaticFailoverEnabled=True,
+                MultiAZEnabled=True,
+                LogDeliveryConfigurations=[
+                    {
+                        'DestinationType': 'cloudwatch-logs',
+                        'DestinationDetails': {
+                            'CloudWatchLogsDetails': {
+                                'LogGroup': '/aws/elasticache/redis'
+                            }
+                        },
+                        'LogFormat': 'json',
+                        'LogType': 'slow-log'
+                    }
+                ]
+            )
+            return response
+        except ClientError as e:
+            raise Exception(f"Redis cluster creation failed: {e}")
+```
+
+## Kubernetes-Native Scaling Solutions
+
+### Vertical Pod Autoscaler (VPA)
+```yaml
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  name: bank-data-vpa
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: bank-data-processor
+  updatePolicy:
+    updateMode: "Auto"
+  resourcePolicy:
+    containerPolicies:
+    - containerName: data-processor
+      maxAllowed:
+        cpu: 2
+        memory: 4Gi
+      minAllowed:
+        cpu: 100m
+        memory: 128Mi
+      controlledResources: ["cpu", "memory"]
+```
+
+### Cluster Autoscaler Configuration
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cluster-autoscaler
+  namespace: kube-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cluster-autoscaler
+  template:
+    metadata:
+      labels:
+        app: cluster-autoscaler
+    spec:
+      containers:
+      - image: k8s.gcr.io/autoscaling/cluster-autoscaler:v1.21.0
+        name: cluster-autoscaler
+        resources:
+          limits:
+            cpu: 100m
+            memory: 300Mi
+          requests:
+            cpu: 100m
+            memory: 300Mi
+        command:
+        - ./cluster-autoscaler
+        - --v=4
+        - --stderrthreshold=info
+        - --cloud-provider=aws
+        - --skip-nodes-with-local-storage=false
+        - --expander=least-waste
+        - --node-group-auto-discovery=asg:tag=k8s.io/cluster-autoscaler/enabled,k8s.io/cluster-autoscaler/banking-cluster
+        - --balance-similar-node-groups
+        - --skip-nodes-with-system-pods=false
+```
+
+### AWS Application Load Balancer Integration
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: bank-data-ingress
+  annotations:
+    kubernetes.io/ingress.class: alb
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/ssl-redirect: '443'
+    alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:region:account:certificate/cert-id
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+spec:
+  rules:
+  - host: banking-api.example.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: bank-data-service
+            port:
+              number: 80
+```
+
+## AWS Lambda for Serverless Processing
+
+### Lambda Function for Transaction Processing
+```python
+import json
+import boto3
+from decimal import Decimal
+
+def lambda_handler(event, context):
+    """Process banking transactions serverlessly"""
+    
+    # Initialize AWS services
+    dynamodb = boto3.resource('dynamodb')
+    sqs = boto3.client('sqs')
+    
+    table = dynamodb.Table('BankTransactions')
+    
+    try:
+        # Process each record from SQS
+        for record in event['Records']:
+            transaction_data = json.loads(record['body'])
+            
+            # Validate and process transaction
+            processed_transaction = {
+                'transaction_id': transaction_data['transaction_id'],
+                'account_id': transaction_data['account_id'],
+                'amount': Decimal(str(transaction_data['amount'])),
+                'timestamp': transaction_data['timestamp'],
+                'category': categorize_transaction(transaction_data),
+                'is_anomalous': detect_anomaly(transaction_data)
+            }
+            
+            # Store in DynamoDB
+            table.put_item(Item=processed_transaction)
+            
+            # Send to analytics queue if anomalous
+            if processed_transaction['is_anomalous']:
+                sqs.send_message(
+                    QueueUrl='https://sqs.region.amazonaws.com/account/anomaly-queue',
+                    MessageBody=json.dumps(processed_transaction, default=str)
+                )
+        
+        return {
+            'statusCode': 200,
+            'body': json.dumps(f'Processed {len(event["Records"])} transactions')
+        }
+        
+    except Exception as e:
+        print(f"Error processing transactions: {str(e)}")
+        return {
+            'statusCode': 500,
+            'body': json.dumps(f'Error: {str(e)}')
+        }
+
+def categorize_transaction(transaction_data):
+    """Categorize transaction based on description and amount"""
+    description = transaction_data.get('description', '').lower()
+    amount = float(transaction_data.get('amount', 0))
+    
+    if 'salary' in description or 'lön' in description:
+        return 'Income'
+    elif 'transfer' in description or 'överföring' in description:
+        return 'Transfer'
+    elif amount < 0:
+        return 'Expense'
+    else:
+        return 'Other'
+
+def detect_anomaly(transaction_data):
+    """Simple anomaly detection logic"""
+    amount = abs(float(transaction_data.get('amount', 0)))
+    return amount > 10000  # Flag large transactions
+```
+
+### AWS Step Functions for Complex Workflows
+```json
+{
+  "Comment": "Banking transaction processing workflow",
+  "StartAt": "ValidateTransaction",
+  "States": {
+    "ValidateTransaction": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:region:account:function:ValidateTransaction",
+      "Next": "CheckAnomaly"
+    },
+    "CheckAnomaly": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:region:account:function:AnomalyDetection",
+      "Next": "IsAnomalous"
+    },
+    "IsAnomalous": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.isAnomalous",
+          "BooleanEquals": true,
+          "Next": "FlagForReview"
+        }
+      ],
+      "Default": "ProcessNormally"
+    },
+    "FlagForReview": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:region:account:function:FlagTransaction",
+      "Next": "NotifyCompliance"
+    },
+    "NotifyCompliance": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {
+        "TopicArn": "arn:aws:sns:region:account:compliance-alerts",
+        "Message.$": "$.transaction"
+      },
+      "End": true
+    },
+    "ProcessNormally": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:region:account:function:ProcessTransaction",
+      "End": true
+    }
+  }
+}
+```
+
+## Cloud-Native Monitoring and Observability
+
+### Prometheus Configuration for Kubernetes
+```yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+      evaluation_interval: 15s
+    
+    rule_files:
+      - "banking_rules.yml"
+    
+    scrape_configs:
+      - job_name: 'kubernetes-pods'
+        kubernetes_sd_configs:
+          - role: pod
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+            action: keep
+            regex: true
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+            action: replace
+            target_label: __metrics_path__
+            regex: (.+)
+      
+      - job_name: 'bank-data-system'
+        static_configs:
+          - targets: ['bank-data-service:8080']
+        metrics_path: /metrics
+        scrape_interval: 10s
+```
+
+### AWS CloudWatch Integration
+```python
+import boto3
+from datetime import datetime, timedelta
+
+class CloudWatchMetrics:
+    def __init__(self):
+        self.cloudwatch = boto3.client('cloudwatch')
+    
+    def put_custom_metric(self, metric_name, value, unit='Count', namespace='Banking/System'):
+        """Send custom metrics to CloudWatch"""
+        try:
+            response = self.cloudwatch.put_metric_data(
+                Namespace=namespace,
+                MetricData=[
+                    {
+                        'MetricName': metric_name,
+                        'Value': value,
+                        'Unit': unit,
+                        'Timestamp': datetime.utcnow()
+                    }
+                ]
+            )
+            return response
+        except Exception as e:
+            print(f"Failed to send metric {metric_name}: {e}")
+    
+    def create_dashboard(self):
+        """Create CloudWatch dashboard for banking system"""
+        dashboard_body = {
+            "widgets": [
+                {
+                    "type": "metric",
+                    "properties": {
+                        "metrics": [
+                            ["Banking/System", "TransactionsProcessed"],
+                            ["Banking/System", "AnomalousTransactions"],
+                            ["AWS/EKS", "cluster_failed_request_count"]
+                        ],
+                        "period": 300,
+                        "stat": "Sum",
+                        "region": "us-east-1",
+                        "title": "Banking System Metrics"
+                    }
+                }
+            ]
+        }
+        
+        return self.cloudwatch.put_dashboard(
+            DashboardName='BankingSystemDashboard',
+            DashboardBody=json.dumps(dashboard_body)
+        )
+```
+
 ## Conclusion
 
 This scaling plan provides a roadmap to handle millions of transactions while maintaining system reliability and performance. The phased approach allows for incremental improvements and risk mitigation throughout the implementation process.
+
+The combination of AWS cloud-native services, Kubernetes orchestration, and serverless computing creates a highly scalable and cost-effective architecture. The integration of Aurora Serverless v2, ElastiCache Redis, EKS with auto-scaling, and Lambda functions ensures optimal resource utilization while maintaining data integrity and regulatory compliance.
+
+Regular performance testing, capacity planning, and monitoring through CloudWatch and Prometheus will be essential to ensure the system continues to meet growing demands while maintaining optimal performance characteristics in the cloud environment.
